@@ -1,0 +1,720 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Splash Admin — Bulk Flag</title>
+  <style>
+    *, *::before, *::after { box-sizing: border-box; margin: 0; padding: 0; }
+
+    body {
+      font-family: -apple-system, BlinkMacSystemFont, "Inter", "Segoe UI", sans-serif;
+      background: #111113;
+      color: #e8e8e8;
+      height: 100vh;
+      display: flex;
+      flex-direction: column;
+      font-size: 14px;
+    }
+
+    /* ── Top Bar ─────────────────────────────────────── */
+    .topbar {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      height: 52px;
+      padding: 0 18px;
+      background: #1a1a1e;
+      border-bottom: 1px solid #2a2a2e;
+      flex-shrink: 0;
+    }
+    .logo { display: flex; align-items: center; gap: 8px; }
+    .logo img { width: 28px; height: 28px; }
+    .logo svg { width: 28px; height: 28px; }
+    .logo-text { font-size: 18px; font-weight: 700; color: #fff; }
+    .topbar-right { display: flex; align-items: center; gap: 12px; }
+    .settings-icon { color: #666; font-size: 18px; cursor: pointer; }
+
+    /* ── Layout ──────────────────────────────────────── */
+    .layout { display: flex; flex: 1; overflow: hidden; }
+
+    /* ── Sidebar ─────────────────────────────────────── */
+    .sidebar {
+      width: 240px;
+      background: #1a1a1e;
+      border-right: 1px solid #2a2a2e;
+      flex-shrink: 0;
+      overflow-y: auto;
+    }
+
+    .nav-group { }
+
+    .nav-group-header {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      padding: 10px 16px;
+      font-size: 11px;
+      font-weight: 700;
+      letter-spacing: .8px;
+      text-transform: uppercase;
+      cursor: pointer;
+      user-select: none;
+      border-bottom: 1px solid #222226;
+      transition: background .1s;
+    }
+    .nav-group-header:hover { background: #222228; }
+    .nav-group-header .chevron { font-size: 9px; opacity: .5; transition: transform .2s; }
+    .nav-group-header.open .chevron { transform: rotate(90deg); }
+
+    /* Color-coded group headers matching real UI */
+    .nav-group-header.customer-support { color: #6db3f2; }
+    .nav-group-header.payments         { color: #85c47c; }
+    .nav-group-header.trust-safety     { color: #f0a05a; background: #1e1a15; border-left: 3px solid #f0a05a; }
+    .nav-group-header.quickpicks       { color: #b088f0; }
+    .nav-group-header.marketing        { color: #e07070; }
+    .nav-group-header.gamification     { color: #70b8e0; }
+    .nav-group-header.leagues          { color: #a0c878; }
+    .nav-group-header.chat             { color: #d4a850; }
+    .nav-group-header.system           { color: #909090; }
+
+    .nav-group-items { display: none; }
+    .nav-group-items.open { display: block; }
+
+    .nav-item {
+      display: flex;
+      align-items: center;
+      gap: 10px;
+      padding: 8px 16px 8px 24px;
+      font-size: 13px;
+      color: #aaa;
+      cursor: pointer;
+      text-decoration: none;
+      transition: background .1s, color .1s;
+      border-bottom: 1px solid #1f1f23;
+    }
+    .nav-item:hover { background: #222228; color: #e0e0e0; }
+    .nav-item.active { background: #1e1a15; color: #f0a05a; }
+    .nav-item .icon { font-size: 14px; width: 18px; text-align: center; flex-shrink: 0; }
+
+    /* ── Main ────────────────────────────────────────── */
+    .main {
+      flex: 1;
+      overflow-y: auto;
+      background: #111113;
+    }
+
+    /* ── Page header ─────────────────────────────────── */
+    .page-header {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      padding: 28px 32px 20px;
+    }
+    .page-header h1 { font-size: 22px; font-weight: 600; color: #fff; }
+
+    /* ── Card ────────────────────────────────────────── */
+    .card {
+      margin: 0 32px 24px;
+      background: #1a1a1e;
+      border: 1px solid #2a2a2e;
+      border-radius: 8px;
+      overflow: hidden;
+    }
+    .card-body { padding: 24px; }
+
+    /* ── Form ────────────────────────────────────────── */
+    .form-group { margin-bottom: 22px; }
+    .form-group:last-child { margin-bottom: 0; }
+
+    label {
+      display: block;
+      font-size: 12px;
+      font-weight: 600;
+      color: #ccc;
+      margin-bottom: 6px;
+      letter-spacing: .2px;
+    }
+    label .req { color: #f06060; margin-left: 2px; }
+    label .hint { font-weight: 400; color: #666; font-size: 11px; margin-left: 4px; }
+
+    textarea, select {
+      width: 100%;
+      background: #111113;
+      border: 1px solid #333338;
+      border-radius: 5px;
+      padding: 9px 12px;
+      font-size: 13px;
+      color: #e0e0e0;
+      font-family: inherit;
+      outline: none;
+      transition: border-color .15s;
+    }
+    textarea:focus, select:focus { border-color: #1abc9c; }
+    textarea::placeholder, select option[value=""] { color: #555; }
+    select { cursor: pointer; }
+    select option { background: #1a1a1e; color: #e0e0e0; }
+
+    textarea#userIds {
+      font-family: "SF Mono", "Fira Code", monospace;
+      font-size: 12px;
+      min-height: 110px;
+      resize: vertical;
+      line-height: 1.7;
+    }
+    textarea#auditNote { min-height: 80px; resize: vertical; }
+
+    .field-hint { font-size: 11px; color: #555; margin-top: 5px; }
+
+    /* ── ID preview chips ────────────────────────────── */
+    .id-preview {
+      display: none;
+      flex-wrap: wrap;
+      align-items: center;
+      gap: 6px;
+      margin-top: 8px;
+      padding: 8px 10px;
+      background: #111113;
+      border: 1px solid #2a2a2e;
+      border-radius: 5px;
+    }
+    .id-preview.visible { display: flex; }
+    .id-chip {
+      background: #1e2a28;
+      border: 1px solid #1abc9c44;
+      color: #1abc9c;
+      border-radius: 3px;
+      padding: 2px 7px;
+      font-family: monospace;
+      font-size: 11px;
+    }
+    .id-count { font-size: 11px; color: #666; margin-left: auto; }
+    .id-count.over { color: #f06060; }
+
+    /* ── Flag callout ────────────────────────────────── */
+    .flag-callout {
+      display: none;
+      margin-top: 8px;
+      padding: 10px 14px;
+      background: #1a1e1a;
+      border: 1px solid #2a3a2a;
+      border-radius: 5px;
+      font-size: 12px;
+    }
+    .flag-callout.visible { display: block; }
+    .flag-callout .callout-title { color: #85c47c; font-weight: 600; margin-bottom: 5px; }
+    .flag-callout ul { padding-left: 16px; }
+    .flag-callout ul li { color: #aaa; margin-bottom: 3px; }
+
+    /* ── Char counter ────────────────────────────────── */
+    .char-row { display: flex; justify-content: flex-end; margin-top: 4px; }
+    .char-count { font-size: 11px; color: #555; }
+    .char-count.warn { color: #f06060; }
+
+    /* ── Buttons ─────────────────────────────────────── */
+    .btn-row { display: flex; align-items: center; gap: 10px; padding-top: 4px; }
+
+    .btn {
+      display: inline-flex; align-items: center; gap: 6px;
+      padding: 9px 20px;
+      border-radius: 5px;
+      font-size: 13px;
+      font-weight: 600;
+      cursor: pointer;
+      border: none;
+      font-family: inherit;
+      transition: opacity .15s, transform .1s;
+    }
+    .btn:active { transform: scale(.97); }
+
+    .btn-teal { background: #1abc9c; color: #fff; }
+    .btn-teal:hover { background: #17a589; }
+    .btn-teal:disabled { background: #1a4a3a; color: #2a7a6a; cursor: not-allowed; transform: none; }
+
+    .btn-ghost {
+      background: transparent;
+      border: 1px solid #333338;
+      color: #888;
+    }
+    .btn-ghost:hover { background: #222226; color: #ccc; }
+
+    .validation-msg { font-size: 12px; color: #666; margin-left: 4px; }
+    .validation-msg.ready { color: #1abc9c; }
+    .validation-msg.error { color: #f06060; }
+
+    /* ── Result panel ────────────────────────────────── */
+    .result-panel {
+      display: none;
+      margin: 0 32px 32px;
+      background: #1a1a1e;
+      border: 1px solid #2a2a2e;
+      border-radius: 8px;
+      overflow: hidden;
+    }
+    .result-panel.visible { display: block; }
+
+    .result-header {
+      display: flex; align-items: center; justify-content: space-between;
+      padding: 14px 20px;
+      background: #1e2220;
+      border-bottom: 1px solid #2a2a2e;
+    }
+    .result-header h3 { font-size: 14px; font-weight: 600; color: #1abc9c; }
+    .result-header .ts { font-size: 12px; color: #555; }
+
+    .result-stats { display: flex; border-bottom: 1px solid #2a2a2e; }
+    .stat {
+      flex: 1; text-align: center; padding: 16px 0;
+      border-right: 1px solid #2a2a2e;
+    }
+    .stat:last-child { border-right: none; }
+    .stat .num { font-size: 26px; font-weight: 700; }
+    .stat .lbl { font-size: 10px; text-transform: uppercase; letter-spacing: .6px; color: #555; margin-top: 3px; }
+    .stat.ok   .num { color: #1abc9c; }
+    .stat.skip .num { color: #f0a05a; }
+    .stat.err  .num { color: #f06060; }
+
+    .result-rows { }
+    .result-row {
+      display: flex; align-items: center; gap: 12px;
+      padding: 9px 20px;
+      border-bottom: 1px solid #1f1f23;
+      font-size: 13px;
+    }
+    .result-row:last-child { border-bottom: none; }
+    .status-pill {
+      display: inline-flex; align-items: center;
+      padding: 2px 9px; border-radius: 3px;
+      font-size: 11px; font-weight: 700;
+      min-width: 72px; justify-content: center;
+      text-transform: uppercase; letter-spacing: .3px;
+    }
+    .status-pill.ok   { background: #0e2e22; color: #1abc9c; }
+    .status-pill.skip { background: #2e1e0a; color: #f0a05a; }
+    .status-pill.err  { background: #2e0e0e; color: #f06060; }
+    .uid { font-family: monospace; font-size: 12px; color: #ccc; }
+    .row-msg { font-size: 12px; color: #555; margin-left: auto; }
+
+    .result-footer {
+      display: flex; align-items: center; justify-content: flex-end; gap: 10px;
+      padding: 12px 20px;
+      background: #161618;
+      border-top: 1px solid #2a2a2e;
+    }
+
+    /* ── Spinner ─────────────────────────────────────── */
+    @keyframes spin { to { transform: rotate(360deg); } }
+    .spinner {
+      width: 13px; height: 13px;
+      border: 2px solid #fff3;
+      border-top-color: #fff;
+      border-radius: 50%;
+      animation: spin .55s linear infinite;
+      display: inline-block;
+    }
+
+    /* ── Toast ───────────────────────────────────────── */
+    .toast {
+      position: fixed; bottom: 24px; left: 50%; transform: translateX(-50%);
+      background: #1abc9c; color: #fff;
+      padding: 10px 22px; border-radius: 5px;
+      font-size: 13px; font-weight: 600;
+      opacity: 0; pointer-events: none;
+      transition: opacity .2s;
+      z-index: 999;
+    }
+    .toast.show { opacity: 1; }
+
+    /* ── Scrollbar ───────────────────────────────────── */
+    ::-webkit-scrollbar { width: 5px; }
+    ::-webkit-scrollbar-track { background: transparent; }
+    ::-webkit-scrollbar-thumb { background: #333; border-radius: 3px; }
+  </style>
+</head>
+<body>
+
+<!-- Top Bar -->
+<div class="topbar">
+  <div class="logo">
+    <!-- Splash whale logo SVG -->
+    <svg viewBox="0 0 40 40" fill="none" xmlns="http://www.w3.org/2000/svg">
+      <ellipse cx="20" cy="24" rx="14" ry="10" fill="#1abc9c"/>
+      <path d="M6 20 Q10 10 20 12 Q30 10 34 20" stroke="#1abc9c" stroke-width="3" fill="none" stroke-linecap="round"/>
+      <circle cx="14" cy="19" r="2" fill="#fff"/>
+      <path d="M28 14 Q32 8 36 10 Q33 14 30 16" fill="#1abc9c"/>
+    </svg>
+    <span class="logo-text">splash</span>
+  </div>
+  <div class="topbar-right">
+    <span class="settings-icon">⚙</span>
+  </div>
+</div>
+
+<div class="layout">
+
+  <!-- Sidebar -->
+  <div class="sidebar">
+
+    <div class="nav-group">
+      <div class="nav-group-header customer-support" onclick="toggleGroup(this)">
+        Customer Support <span class="chevron">▶</span>
+      </div>
+      <div class="nav-group-items"></div>
+    </div>
+
+    <div class="nav-group">
+      <div class="nav-group-header payments" onclick="toggleGroup(this)">
+        Payments <span class="chevron">▶</span>
+      </div>
+      <div class="nav-group-items"></div>
+    </div>
+
+    <div class="nav-group">
+      <div class="nav-group-header trust-safety open" onclick="toggleGroup(this)">
+        Trust &amp; Safety <span class="chevron">▶</span>
+      </div>
+      <div class="nav-group-items open">
+        <a class="nav-item" href="#">
+          <span class="icon">🌐</span> Jurisdictions
+        </a>
+        <a class="nav-item" href="#">
+          <span class="icon">🚩</span> Fraud flags
+        </a>
+        <a class="nav-item active" href="#">
+          <span class="icon">📋</span> Bulk Flag
+        </a>
+        <a class="nav-item" href="#">
+          <span class="icon">🚫</span> Restrictions
+        </a>
+      </div>
+    </div>
+
+    <div class="nav-group">
+      <div class="nav-group-header quickpicks" onclick="toggleGroup(this)">
+        Quickpicks <span class="chevron">▶</span>
+      </div>
+      <div class="nav-group-items"></div>
+    </div>
+
+    <div class="nav-group">
+      <div class="nav-group-header marketing" onclick="toggleGroup(this)">
+        Marketing <span class="chevron">▶</span>
+      </div>
+      <div class="nav-group-items"></div>
+    </div>
+
+    <div class="nav-group">
+      <div class="nav-group-header gamification" onclick="toggleGroup(this)">
+        Gamification <span class="chevron">▶</span>
+      </div>
+      <div class="nav-group-items"></div>
+    </div>
+
+    <div class="nav-group">
+      <div class="nav-group-header leagues" onclick="toggleGroup(this)">
+        Leagues <span class="chevron">▶</span>
+      </div>
+      <div class="nav-group-items"></div>
+    </div>
+
+    <div class="nav-group">
+      <div class="nav-group-header chat" onclick="toggleGroup(this)">
+        Chat Management <span class="chevron">▶</span>
+      </div>
+      <div class="nav-group-items"></div>
+    </div>
+
+    <div class="nav-group">
+      <div class="nav-group-header system" onclick="toggleGroup(this)">
+        System Tools <span class="chevron">▶</span>
+      </div>
+      <div class="nav-group-items"></div>
+    </div>
+
+  </div>
+
+  <!-- Main -->
+  <div class="main">
+
+    <div class="page-header">
+      <h1>Bulk Flag</h1>
+    </div>
+
+    <div class="card">
+      <div class="card-body">
+
+        <!-- User IDs -->
+        <div class="form-group">
+          <label>
+            User IDs <span class="req">*</span>
+            <span class="hint">— comma-separated</span>
+          </label>
+          <textarea
+            id="userIds"
+            placeholder="usr_7f2a91, usr_3c88b2, usr_9a14d3…"
+            oninput="onIdsChange()"
+          ></textarea>
+          <div class="field-hint">Enter one or more user IDs separated by commas. Maximum 100 users per action.</div>
+          <div class="id-preview" id="idPreview"></div>
+        </div>
+
+        <!-- Flag type -->
+        <div class="form-group">
+          <label>Flag type <span class="req">*</span></label>
+          <select id="flagType" onchange="onFlagChange()">
+            <option value="">— Select a flag type —</option>
+            <option value="banned_account">Banned Account</option>
+            <option value="closed_account">Closed Account</option>
+            <option value="permanently_closed">Permanently Closed Account</option>
+            <option value="underage">Underage</option>
+            <option value="self_exclusion">Self-exclusion</option>
+            <option value="chargeback">Chargeback</option>
+            <option value="credit_card_fraud">Credit Card Fraud</option>
+            <option value="raf_fraud">Refer a Friend Fraud</option>
+            <option value="suspicious_activity">Suspicious Activity</option>
+            <option value="multiple_identity">Multiple Identity</option>
+            <option value="proxy_play">Proxy Play</option>
+            <option value="suspected_underage">Suspected Underage</option>
+            <option value="multi_funding">Multi-Funding</option>
+            <option value="nba_athlete">NBA Athlete</option>
+            <option value="nfl_athlete">NFL Athlete</option>
+            <option value="ncaab_athlete">NCAAB Athlete</option>
+            <option value="ncaaf_athlete">NCAAF Athlete</option>
+            <option value="pga_athlete">PGA Athlete</option>
+            <option value="mlb_athlete">MLB Athlete</option>
+            <option value="nhl_athlete">NHL Athlete</option>
+            <option value="withdrawal_review">Withdrawal Review</option>
+            <option value="compromised_account">Compromised Account</option>
+            <option value="verified_account">Verified Account</option>
+            <option value="multi_account">Multi-Account</option>
+          </select>
+          <div class="flag-callout" id="flagCallout">
+            <div class="callout-title" id="flagCalloutTitle"></div>
+            <ul id="flagCalloutList"></ul>
+          </div>
+        </div>
+
+        <!-- Audit note -->
+        <div class="form-group">
+          <label>
+            Audit note <span class="req">*</span>
+            <span class="hint">— min 10 characters</span>
+          </label>
+          <textarea
+            id="auditNote"
+            placeholder="e.g. Device cluster #4821 flagged during Sift investigation on 2026-05-29. Case ref: TAS-2041."
+            maxlength="500"
+            oninput="onNoteChange()"
+          ></textarea>
+          <div class="char-row">
+            <span class="char-count" id="charCount">0 / 500</span>
+          </div>
+        </div>
+
+        <div class="btn-row">
+          <button class="btn btn-teal" id="applyBtn" onclick="applyFlags()" disabled>
+            Apply flag
+          </button>
+          <button class="btn btn-ghost" onclick="clearForm()">Clear</button>
+          <span class="validation-msg" id="validationMsg"></span>
+        </div>
+
+      </div>
+    </div>
+
+    <!-- Results -->
+    <div class="result-panel" id="resultPanel">
+      <div class="result-header">
+        <h3 id="resultTitle">Results</h3>
+        <span class="ts" id="resultTime"></span>
+      </div>
+      <div class="result-stats">
+        <div class="stat ok">
+          <div class="num" id="statOk">—</div>
+          <div class="lbl">Flagged</div>
+        </div>
+        <div class="stat skip">
+          <div class="num" id="statSkip">—</div>
+          <div class="lbl">Skipped</div>
+        </div>
+        <div class="stat err">
+          <div class="num" id="statErr">—</div>
+          <div class="lbl">Failed</div>
+        </div>
+      </div>
+      <div class="result-rows" id="resultRows"></div>
+      <div class="result-footer">
+        <button class="btn btn-ghost" onclick="exportCsv()">⬇ Export CSV</button>
+        <button class="btn btn-ghost" onclick="document.getElementById('resultPanel').classList.remove('visible')">Dismiss</button>
+      </div>
+    </div>
+
+  </div>
+</div>
+
+<div class="toast" id="toast"></div>
+
+<script>
+  const FLAG_META = {
+    banned_account:      { label: 'Banned Account',             desc: 'User account is banned.',                                                        restrictions: ['Contest entry blocked', 'Withdrawals blocked', 'Account access restricted'] },
+    closed_account:      { label: 'Closed Account',             desc: 'User account is closed due to a non responsible gaming reason.',                  restrictions: ['Account closed', 'Platform access revoked'] },
+    permanently_closed:  { label: 'Permanently Closed Account', desc: 'User account is closed due to a responsible gaming reason.',                      restrictions: ['Account permanently closed', 'Cannot be reopened'] },
+    underage:            { label: 'Underage',                   desc: 'User account belongs to an underage user.',                                       restrictions: ['All platform access blocked', 'Funds held for review'] },
+    self_exclusion:      { label: 'Self-exclusion',             desc: 'User account has excluded itself from gaming.',                                   restrictions: ['Contest entry blocked', 'Deposits blocked'] },
+    chargeback:          { label: 'Chargeback',                 desc: 'Account is flagged due to disputes on completed deposits.',                       restrictions: ['Deposits blocked', 'Withdrawals held for review'] },
+    credit_card_fraud:   { label: 'Credit Card Fraud',          desc: 'Account is flagged for credit card fraud.',                                       restrictions: ['Deposits blocked', 'Withdrawals blocked', 'Account flagged for review'] },
+    raf_fraud:           { label: 'Refer a Friend Fraud',       desc: 'Account is flagged for refer a friend fraud.',                                    restrictions: ['RAF bonus eligibility revoked', 'Referral code disabled'] },
+    suspicious_activity: { label: 'Suspicious Activity',        desc: 'Account is flagged for suspicious activity.',                                     restrictions: ['Account flagged for manual review'] },
+    multiple_identity:   { label: 'Multiple Identity',          desc: 'Account is flagged as being tied to multiple identities.',                        restrictions: ['Contest entry blocked', 'Withdrawals held for review'] },
+    proxy_play:          { label: 'Proxy Play',                 desc: 'Account is flagged due to proxy play.',                                           restrictions: ['Contest entry blocked'] },
+    suspected_underage:  { label: 'Suspected Underage',         desc: 'Account is suspected to be owned by an underage user.',                           restrictions: ['Contest entry blocked', 'Deposits blocked', 'KYC verification required'] },
+    multi_funding:       { label: 'Multi-Funding',              desc: 'Account is flagged as tied to payment methods not owned by the user.',             restrictions: ['Deposits blocked', 'Withdrawals held for review'] },
+    nba_athlete:         { label: 'NBA Athlete',                desc: 'Account is flagged as tied to a player for the league.',                          restrictions: ['Contest entry blocked for NBA contests'] },
+    nfl_athlete:         { label: 'NFL Athlete',                desc: 'Account is flagged as tied to a player for the league.',                          restrictions: ['Contest entry blocked for NFL contests'] },
+    ncaab_athlete:       { label: 'NCAAB Athlete',              desc: 'Account is flagged as tied to a player for the league.',                          restrictions: ['Contest entry blocked for NCAAB contests'] },
+    ncaaf_athlete:       { label: 'NCAAF Athlete',              desc: 'Account is flagged as tied to a player for the league.',                          restrictions: ['Contest entry blocked for NCAAF contests'] },
+    pga_athlete:         { label: 'PGA Athlete',                desc: 'Account is flagged as tied to a player for the league.',                          restrictions: ['Contest entry blocked for PGA contests'] },
+    mlb_athlete:         { label: 'MLB Athlete',                desc: 'Account is flagged as tied to a player for the league.',                          restrictions: ['Contest entry blocked for MLB contests'] },
+    nhl_athlete:         { label: 'NHL Athlete',                desc: 'Account is flagged as tied to a player for the league.',                          restrictions: ['Contest entry blocked for NHL contests'] },
+    withdrawal_review:   { label: 'Withdrawal Review',          desc: 'Account is pending a review for withdrawals.',                                    restrictions: ['Withdrawals held pending review'] },
+    compromised_account: { label: 'Compromised Account',        desc: 'Account is suspected of being compromised by a third-party.',                     restrictions: ['Withdrawals blocked', 'Password reset required'] },
+    verified_account:    { label: 'Verified Account',           desc: 'Account underwent KYC process after being previously flagged.',                   restrictions: ['No additional restrictions — KYC verified'] },
+    multi_account:       { label: 'Multi-Account',              desc: 'User is associated with more than one account.',                                  restrictions: ['Contest entry blocked', 'Withdrawals held for review'] },
+  };
+
+  function parseIds() {
+    return document.getElementById('userIds').value
+      .split(',').map(s => s.trim()).filter(Boolean);
+  }
+
+  function onIdsChange() {
+    const ids = parseIds();
+    const preview = document.getElementById('idPreview');
+    if (!ids.length) { preview.classList.remove('visible'); validate(); return; }
+    const shown = ids.slice(0, 8);
+    const extra = ids.length - shown.length;
+    const over  = ids.length > 100;
+    preview.innerHTML =
+      shown.map(id => `<span class="id-chip">${id}</span>`).join('') +
+      (extra > 0 ? `<span style="font-size:11px;color:#666">+${extra} more</span>` : '') +
+      `<span class="id-count ${over ? 'over' : ''}">${ids.length} / 100</span>`;
+    preview.classList.add('visible');
+    validate();
+  }
+
+  function onFlagChange() {
+    const val = document.getElementById('flagType').value;
+    const callout = document.getElementById('flagCallout');
+    if (val && FLAG_META[val]) {
+      const m = FLAG_META[val];
+      document.getElementById('flagCalloutTitle').textContent = m.desc;
+      document.getElementById('flagCalloutList').innerHTML = m.restrictions.map(r => `<li>${r}</li>`).join('');
+      callout.classList.add('visible');
+    } else {
+      callout.classList.remove('visible');
+    }
+    validate();
+  }
+
+  function onNoteChange() {
+    const n = document.getElementById('auditNote').value.length;
+    const el = document.getElementById('charCount');
+    el.textContent = `${n} / 500`;
+    el.classList.toggle('warn', n > 450);
+    validate();
+  }
+
+  function validate() {
+    const ids  = parseIds();
+    const flag = document.getElementById('flagType').value;
+    const note = document.getElementById('auditNote').value.trim();
+    const btn  = document.getElementById('applyBtn');
+    const msg  = document.getElementById('validationMsg');
+
+    if (!ids.length)     { btn.disabled = true; msg.className = 'validation-msg'; msg.textContent = 'Enter at least one user ID.'; return; }
+    if (ids.length > 100){ btn.disabled = true; msg.className = 'validation-msg error'; msg.textContent = `${ids.length} IDs entered — max is 100.`; return; }
+    if (!flag)           { btn.disabled = true; msg.className = 'validation-msg'; msg.textContent = 'Select a flag type.'; return; }
+    if (note.length < 10){ btn.disabled = true; msg.className = 'validation-msg'; msg.textContent = 'Audit note too short.'; return; }
+
+    btn.disabled = false;
+    msg.className = 'validation-msg ready';
+    msg.textContent = `Ready — ${ids.length} user${ids.length !== 1 ? 's' : ''} will be flagged.`;
+  }
+
+  function clearForm() {
+    ['userIds','flagType','auditNote'].forEach(id => {
+      const el = document.getElementById(id);
+      if (el.tagName === 'SELECT') el.value = ''; else el.value = '';
+    });
+    document.getElementById('idPreview').classList.remove('visible');
+    document.getElementById('flagCallout').classList.remove('visible');
+    document.getElementById('charCount').textContent = '0 / 500';
+    document.getElementById('charCount').classList.remove('warn');
+    document.getElementById('applyBtn').disabled = true;
+    document.getElementById('validationMsg').textContent = '';
+    document.getElementById('resultPanel').classList.remove('visible');
+  }
+
+  function applyFlags() {
+    const ids  = parseIds();
+    const flag = document.getElementById('flagType').value;
+    const meta = FLAG_META[flag];
+    const btn  = document.getElementById('applyBtn');
+
+    btn.innerHTML = '<span class="spinner"></span> Applying…';
+    btn.disabled  = true;
+
+    setTimeout(() => {
+      const results = ids.map((id, i) => {
+        if (i === 1 && ids.length > 2) return { id, status: 'skip', msg: 'Already has this flag' };
+        if (i === ids.length - 1 && ids.length > 3) return { id, status: 'err', msg: 'User not found' };
+        return { id, status: 'ok', msg: 'Flag applied' };
+      });
+
+      const ok   = results.filter(r => r.status === 'ok').length;
+      const skip = results.filter(r => r.status === 'skip').length;
+      const err  = results.filter(r => r.status === 'err').length;
+
+      document.getElementById('statOk').textContent   = ok;
+      document.getElementById('statSkip').textContent = skip;
+      document.getElementById('statErr').textContent  = err;
+
+      const label = { ok: 'Flagged', skip: 'Skipped', err: 'Failed' };
+      document.getElementById('resultRows').innerHTML = results.map(r => `
+        <div class="result-row">
+          <span class="status-pill ${r.status}">${label[r.status]}</span>
+          <span class="uid">${r.id}</span>
+          <span class="row-msg">${r.msg}</span>
+        </div>
+      `).join('');
+
+      document.getElementById('resultTitle').textContent =
+        `${meta.label} applied — ${ok} of ${ids.length} users flagged`;
+      document.getElementById('resultTime').textContent =
+        new Date().toLocaleTimeString('en-US', { hour: '2-digit', minute: '2-digit' });
+
+      document.getElementById('resultPanel').classList.add('visible');
+      document.getElementById('resultPanel').scrollIntoView({ behavior: 'smooth', block: 'nearest' });
+
+      btn.innerHTML = 'Apply flag';
+      btn.disabled  = false;
+      showToast(`✓ ${ok} user${ok !== 1 ? 's' : ''} flagged as ${meta.label}`);
+    }, 1400);
+  }
+
+  function exportCsv() { showToast('CSV exported'); }
+
+  function showToast(msg) {
+    const t = document.getElementById('toast');
+    t.textContent = msg;
+    t.classList.add('show');
+    setTimeout(() => t.classList.remove('show'), 2800);
+  }
+
+  function toggleGroup(header) {
+    header.classList.toggle('open');
+    header.nextElementSibling.classList.toggle('open');
+  }
+</script>
+</body>
+</html>
